@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tintype — RGB Matrix Studio</title>
+<link rel="stylesheet" href="src/style.css">
+<script defer src="src/math.js"></script><script defer src="src/landscape.js"></script><script defer src="src/app.js"></script>
+</head><body>
+<header><div class="bar">
+<svg width="38" height="34" viewBox="0 0 38 34" aria-hidden="true"><path fill="#fa593b" d="M0 30 11 4h7L7 30z"/><path fill="#158960" d="M10 30 21 4h7L17 30z"/><path fill="#364aff" d="M20 30 31 4h7L27 30z"/></svg>
+<strong>Tintype</strong><span class="tag">RGB matrix studio</span>
+<button id="reset">↺ &nbsp;Reset</button><button id="open">＋ &nbsp;Open image</button>
+<input type="file" hidden id="file" accept="image/png,image/jpeg,image/webp">
+</div></header>
+<main>
+<section>
+<div class="line"><h1 id="name">Fuji at dusk</h1><span id="size"></span></div>
+<div id="frame">
+<canvas id="result" aria-label="Processed image"></canvas><canvas id="source" aria-label="Original image"></canvas>
+<span id="before">Original</span><span id="after">Mix</span>
+<div id="divider"><b>‹ ›</b></div>
+<input id="split" type="range" value="39" aria-label="Original image share">
+</div>
+<div class="line"><h2>Presets</h2><span>Apply to matrix A</span></div>
+<div id="looks"></div>
+<p id="uploadError" role="alert"></p>
+</section>
+<aside>
+<div class="line"><h2>Channel mixer</h2><em id="active"></em></div>
+<div id="grid"></div>
+<p id="error" role="alert"></p>
+<p>Each row mixes red, green and blue into one output channel. Use 1 for full strength.</p>
+<hr>
+<label for="second">Second matrix B</label>
+<div class="pair"><select id="second"></select><button id="order" title="Reverse the order" disabled>A → B ⇄</button></div>
+<p id="sequence"></p>
+<hr>
+<div class="line"><h2>Determinant</h2><output id="det"></output></div>
+<p id="why" aria-live="polite"></p>
+<button id="inverse">Apply inverse</button>
+</aside>
+<section id="pixel">
+<div class="line"><h2>Pixel walkthrough</h2><button id="example">Use example</button></div>
+<p>Enter a test pixel or click the image to sample its original color. Each line is a row of the combined matrix times the RGB column vector.</p>
+<div id="probe"></div><div id="work" aria-live="polite"></div>
+<p id="note"></p>
+<details><summary>How does reversal work?</summary>
+<p>Tests use stored binary numbers. Decimal relationships may change slightly on input, so an exactly dependent decimal example can register as unstable. Both cases disable recovery.</p>
+<p>The absolute determinant scales volume in RGB space. Zero means that different inputs can share an output. Grayscale, for instance, makes all three rows identical. A negative determinant flips orientation. Its sign says nothing about brightness.</p>
+<p>For a safe inverse, the studio divides the adjugate by the determinant of a scaled matrix and accounts for the scale. Recovery uses unrounded floating-point values before display. Rounded or clipped pixels alone may already have lost information.</p><pre id="coeff"></pre>
+</details></section>
+</main></body></html>

@@ -1,0 +1,10 @@
+.tools/
+.review/
+*.zip
+!Tintype-submission.zip
+dist/
+.vercel/
+PROJECT_DIRECTIVE.txt
+STUDY_AND_DEFENSE_GUIDE.md
+docs/EXECUTION.md
+__pycache__/

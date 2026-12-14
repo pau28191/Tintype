@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Tintype | Linear algebra in RGB images</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;color:#17212d;font:11.6pt/1.49 "Segoe UI",sans-serif;counter-reset:pageNo}
+section{width:210mm;height:296mm;padding:19mm 18mm 20mm;position:relative;break-after:page;counter-increment:pageNo}
+section:last-child{break-after:auto}
+section:before,section:after{display:block;font:10pt Consolas,monospace;color:#394e72;border-top:1px solid #aeb8c8;padding-top:3mm}
+section:before{content:"TINTYPE    /    LINEAR ALGEBRA                                      RGB   3 × 3";white-space:pre;margin-bottom:8mm}
+section:after{content:"Matrix transformations                                            0" counter(pageNo) " / 07";white-space:pre;position:absolute;bottom:10mm;left:18mm;right:18mm}
+h1,h2,h3{letter-spacing:-.04em;line-height:1.13;margin:0 0 4mm}
+h1{font-size:58pt}h2{font-size:27pt}h3{font-size:16pt;margin-top:7mm;color:#2246b0}
+p{margin:0 0 3mm}li{margin-bottom:2mm}
+pre,.formula{font:11.5pt/1.55 Consolas,monospace;padding:4mm;background:#eff3fa;border-left:3px solid #3554c8;margin:4mm 0;white-space:pre-wrap}
+img{width:100%;display:block;border:1px solid #c6cbd4;margin:5mm 0}
+figcaption,small{font-size:10.5pt;color:#42536c}
+.cover{background:#f6f5ef}
+.cover img{height:88mm;object-fit:cover;object-position:0 23%;margin:9mm 0}
+.cover p{border-bottom:1px solid #ccc;padding-bottom:2mm}
+b{font-weight:650}.cover b{display:inline-block;width:48mm}
+a{color:#214cb8}ol{padding-left:6mm}
+section:nth-of-type(6) h3{margin-top:4mm}
+section:nth-of-type(6) pre{margin:3mm 0;padding:3mm}
+section:nth-of-type(4) img,section:nth-of-type(5) img{height:116mm;object-fit:cover;object-position:top}
+</style>
+<section class="cover">
+<h1>Tintype</h1>
+<h2>Linear algebra in RGB images</h2>
+<small>An interactive study of channel mixing, composition and recovery</small>
+<img src="../screenshots/studio.png" alt="Studio detail">
+<p><b>Student / group</b> [Enter names]</p>
+<p><b>Course and section</b> [Enter course and section]</p>
+<p><b>Instructor</b> [Enter instructor]</p>
+<p><b>Institution</b> [Enter institution]</p>
+<p><b>Submission date</b> [Enter date]</p>
+</section>
+<section>
+<h2>Introduction</h2>
+<p>Can a color edit be undone if the original image is gone? A channel swap can be undone by swapping twice. A grayscale image usually gives too few clues to determine which colors were present. Both edits fit the same mathematical model.</p>
+<p>Tintype applies a matrix to each pixel of a landscape or local image. A split view connects the coefficients to visible changes. A separate calculation follows one pixel, so the behavior of an entire picture can be checked with three short sums.</p>
+<h3>Objectives</h3>
+<ol><li>Predict how changing one matrix row affects an output channel.</li><li>Compare two orders of the same edits on identical inputs.</li><li>Use the determinant and inverse to test recoverability, separating algebraic loss from display clipping.</li></ol>
+<h3>Mathematical concepts</h3>
+<p>An RGB pixel is a column vector v in three-dimensional space. The components are red, green and blue levels in that order. Channel codes start at integers from 0 to 255. A matrix M defines the linear map T(v) = Mv.</p>
+<pre>    ⎡ a  b  c ⎤   ⎡ R ⎤     ⎡ aR + bG + cB ⎤
+    ⎢ d  e  f ⎥ × ⎢ G ⎥  =  ⎢ dR + eG + fB ⎥
+    ⎣ g  h  i ⎦   ⎣ B ⎦     ⎣ gR + hG + iB ⎦</pre>
+<p>Each output is a dot product. For example, increasing b by 0.1 adds one tenth of the original green level to red. The other two rows stay unchanged. Before display, T(su + tv) = sT(u) + tT(v) for any real scalars s and t and vectors u and v.</p>
+<p>A pure matrix map sends black to black. The common negative effect 255 − v sends black to white, so it would require an added constant vector. That affine effect lies outside this studio.</p>
+</section>
+<section>
+<h2>Order and reversibility</h2>
+<p>Applying A and then B gives B(Av) = (BA)v. Entry (i,j) of BA is row i of B dotted with column j of A. Computing the combined matrix once avoids rounding an intermediate image. Some pairs commute, including any matrix paired with the identity. Others produce different images when reversed [1].</p>
+<div class="formula">det M = a(ei − fh) − b(di − fg) + c(dh − eg)</div>
+<p>The absolute determinant measures the factor by which a unit cube changes volume. A negative sign means orientation reverses. Neither sign nor magnitude directly describes brightness. If det M = 0, the cube flattens into a lower-dimensional set and distinct vectors share outputs.</p>
+<p>For a nonzero determinant, M<sup>−1</sup> = adj(M) / det M. The adjugate transposes the grid of signed 2 × 2 minors. Each minor is the determinant left after deleting one row and column. Multiplication by the inverse returns M<sup>−1</sup>Mv = Iv = v.</p>
+<h3>Methodology</h3>
+<pre>Sample or file → canvas RGBA → Mv → Float64 mix
+                                     ├─ round and clip → preview
+                                     └─ apply inverse → recovered view</pre>
+<p><b>Input.</b> The browser draws the sample or fits a JPEG, PNG or WebP within 1200 × 900 pixels. Transparent uploads are flattened over white. The editor accepts weights from −4 to 4, with nonzero magnitude at least 0.000001. Invalid entries pause the preview.</p>
+<p><b>Calculation.</b> The interface passes rows to the pure math module. It checks each factor for singularity because det(BA) = det B · det A. It scales the combined matrix by its largest absolute entry before inversion, then undoes that scale. A condition estimate above 10<sup>8</sup> or an identity residual above 10<sup>−7</sup> blocks recovery. Both checks use the maximum absolute row sum norm.</p>
+<p><b>Output.</b> Only the display copy is clamped to byte range [3]. Alpha bypasses the RGB calculation. A separate test vector uses the same row products.</p>
+</section>
+<section>
+<h2>Program demonstration</h2>
+<p>Open <b>index.html</b>. Drag the divider to compare the same part of the scene, or focus the divider and use the arrow keys. Click a visible point away from the divider to inspect its source color below the preview.</p>
+<img src="../screenshots/studio.png">
+<figcaption>Figure 1. The initial Sunset matrix mixes green into red and red into blue. The warmer right side uses the displayed coefficients. Its determinant of approximately 0.72335 permits an inverse.</figcaption>
+<h3>Predict a change before editing</h3>
+<p>Select Identity. The divider now separates two identical images. Replace the top-left 1 with 2 to double just the red channel. Bright areas reach the display ceiling, but the studio retains the larger values. Select <b>Apply inverse</b> to divide those values by two.</p>
+<p>Select <b>Use example</b> under Pixel walkthrough to return to the fixed input (160, 80, 40). The red output is 320 before display and 255 on screen. The first computation on page 6 explains why the distinction matters.</p>
+</section>
+<section>
+<h2>When colors merge</h2>
+<p>Set Second matrix B to Off. Select <b>Gray</b> and compare the sky with the lake. All three rows now use the same weights. The right side preserves variations in intensity while removing differences between its channels.</p>
+<img src="../screenshots/gray.png">
+<figcaption>Figure 2. The Gray preset assigns 25% red, 50% green and 25% blue to each output. The determinant reads zero and the inverse button is disabled. This is a weighted teaching example, not a calibrated luminance model.</figcaption>
+<h3>A direct test for information loss</h3>
+<p>Enter (160, 80, 40) in Pixel walkthrough. Change the values to (40, 80, 160). Both inputs give (90, 90, 90), as computed on page 6. Even if every decimal place were saved, the gray result could not distinguish these two inputs.</p>
+<p>To investigate order next, select Swap and choose Red ×2 as the second matrix. Use the order button to compare the two outputs. The walkthrough always shows the combined result before the display limit is applied.</p>
+</section>
+<section>
+<h2>Sample computations</h2>
+<p>Use the example column v = (160, 80, 40)<sup>T</sup>. All three cases use the same input. Tuples below list column components in RGB order.</p>
+<h3>1 · Red gain and inverse recovery</h3>
+<pre>D = diag(2, 1, 1)       det D = 2(1 × 1 − 0 × 0) = 2
+R′ = 2 × 160 + 0 × 80 + 0 × 40 = 320
+G′ = 0 × 160 + 1 × 80 + 0 × 40 = 80
+B′ = 0 × 160 + 0 × 80 + 1 × 40 = 40
+adj(D) = diag(1, 2, 2)    D⁻¹ = diag(1/2, 1, 1)
+D⁻¹Dv = (320/2, 80, 40) = (160, 80, 40)</pre>
+<p>The diagonal cofactors are 1 × 1, 2 × 1 and 2 × 1. The off-diagonal cofactors vanish. Using displayed red instead gives 255/2 = 127.5 and fails to recover 160.</p>
+<h3>2 · Same matrices, different order</h3>
+<p>Let S have rows (0,0,1), (0,1,0), (1,0,0). It exchanges red and blue. Let D be the gain matrix above. With A = S and B = D, the rightmost operation acts first.</p>
+<pre>DSv = D(40, 80, 160) = (2 × 40, 80, 160) = (80, 80, 160)
+SDv = S(320, 80, 40) = (40, 80, 320)</pre>
+<p>The first order doubles the original blue value. The second doubles original red and moves it to blue. One different output suffices to prove DS ≠ SD. Both determinants equal 2 × (−1) = −2.</p>
+<h3>3 · A singular weighted projection</h3>
+<pre>q = (1/4, 1/2, 1/4)     Gray has rows q, q, q
+q · (160, 80, 40) = 40 + 40 + 10 = 90
+q · (40, 80, 160) = 10 + 40 + 40 = 90</pre>
+<p>Each output is (90, 90, 90). Subtracting row one from row two gives a zero row, proving the determinant is zero. Applying Gray again leaves the result unchanged because the weights sum to one.</p>
+</section>
+<section>
+<h2>Conclusion</h2>
+<p>Tintype shows how a single matrix can explain a whole image edit. The order experiment traces the visible difference to the channel that receives a gain. The grayscale experiment identifies two distinct colors with one shared output. The red gain example separates a reversible algebraic step from the irreversible clipping that follows it.</p>
+<h3>Verification and limits</h3>
+<p>Independent expected values test the matrix operations. A browser check compares every recovered sample byte with the original after doubling red. It also exercises invalid entries, both orders, gray, imports, reset and four narrower widths.</p>
+<p>Calculations operate on encoded RGB values rather than physical light. Upload decoding, resizing and transparency flattening occur before the transformation. Recovery refers only to the working pixels. When inversion is unsafe, an integer check tests exact singularity of the stored binary entries. Entered decimals can differ slightly from those entries. A rounded determinant alone cannot establish singularity.</p>
+<h3>References</h3>
+<ol>
+<li>D. Margalit and J. Rabinoff. <i>Interactive Linear Algebra</i>, Georgia Institute of Technology. <a href="https://textbooks.math.gatech.edu/ila/matrix-multiplication.html">Matrix Multiplication</a>. Composition and matrix products.</li>
+<li>J. Ström, K. Åström and T. Akenine-Möller. <a href="https://immersivemath.com/ila/index.html">Immersive Linear Algebra</a>. Interactive figures and linear algebra instruction.</li>
+<li>MDN Web Docs. <a href="https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Pixel_manipulation_with_canvas">Pixel manipulation with canvas</a>. ImageData, channel access and display.</li>
+<li>Adobe. <a href="https://helpx.adobe.com/photoshop/desktop/adjust-color/selective-color-adjustments/mix-color-channels-with-channel-mixer.html">Mix color channels with Channel Mixer</a>. Input weights and output channels.</li>
+<li>Microsoft. <a href="https://playwright.dev/python/docs/api/class-page">Playwright for Python, Page API</a>. Browser interaction, screenshot and print tooling.</li>
+</ol>
+<h3>Production note</h3>
+<p>AI assistance was used for design, code, tests, artwork and documentation. The landscape is drawn by project code. Figures are captures of the local application. No external artwork or font files are distributed.</p>
+</section></html>
